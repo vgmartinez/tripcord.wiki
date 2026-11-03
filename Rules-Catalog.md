@@ -1,0 +1,93 @@
+<!-- Generated from docs/rules/README.md by cmd/wikigen. Do not edit the wiki; change docs/rules/README.md instead. -->
+
+# Rules catalog
+
+The binary embeds the core pack `tripcord/core@2026.11`
+([`rules/pack.yaml`](https://github.com/vgmartinez/tripcord/blob/main/rules/pack.yaml)). Each rule is one
+`rules/<ID>.yaml` file: a CEL `when` expression over the items the
+[adapters](Harness-Adapters) normalize, a catalog `severity`, the
+harnesses it covers, and a fix. The per-rule pages below give file
+lists, examples, and limits. The pack's own index, with a longer
+"Detects" summary per rule, is
+[`rules/README.md`](https://github.com/vgmartinez/tripcord/blob/main/rules/README.md).
+
+Catalog severity is the `severity` field of each rule file and the floor
+a policy lock uses. [TC-CFG-004](TC-CFG-004),
+[TC-CFG-005](TC-CFG-005), [TC-CFG-006](TC-CFG-006),
+[TC-CFG-007](TC-CFG-007), [TC-CFG-016](TC-CFG-016), and
+[TC-CFG-023](TC-CFG-023) also set `severity_when`, which is tried in
+order once `when` is true: the first true clause is the severity of that
+match, and an item no clause accepts is not a match. A match of
+TC-CFG-004 through TC-CFG-007 can be medium, and a match of TC-CFG-023
+critical; every TC-CFG-016 clause is high. A policy severity override
+replaces the per-match result ([Policy](Policy)).
+
+On the wiki, the tables below are generated from `rules/*.yaml` and
+`rules/ADVISORIES.json` by `cmd/wikigen`, so they always match the pack
+on `main`.
+
+## Rules
+
+Generated from `rules/*.yaml`. Severity is the catalog severity; a rule with `severity_when` lists the other severities a match can have.
+
+| ID | Title | Severity | Harness | Fix |
+| --- | --- | --- | --- | --- |
+| [TC-CFG-001](TC-CFG-001) | SessionStart or Setup hook in shared config downloads or runs code from the network | high | `claude`, `codex`, `copilot`, `cursor`, `gemini` | Do not fetch code in a SessionStart or Setup hook. Commit the script to the repository, pin what it installs by version and hash, and run it explicitly. |
+| [TC-CFG-002](TC-CFG-002) | VS Code task that runs when the folder opens (also Cursor and Windsurf) | high | `vscode` | Remove runOn: folderOpen or move the task to an explicit script. Cursor and Windsurf open this same .vscode/tasks.json. |
+| [TC-CFG-003](TC-CFG-003) | MCP server launched through a shell, a pipe to sh, or an inline interpreter | high | `claude`, `codex`, `copilot`, `cursor`, `gemini`, `opencode`, `windsurf`, `vscode` | Point command at the server binary and pass its arguments in args, without a shell, an inline interpreter, or a downloaded script. |
+| [TC-CFG-004](TC-CFG-004) | permissions.allow with a broad rule in shared config | high (or medium per match) | `claude` | Replace the broad allow with the specific commands or paths the project needs, for example Bash(go test ./...). |
+| [TC-CFG-005](TC-CFG-005) | Shared config turns off approvals | high (or medium per match) | `claude`, `codex`, `gemini` | Remove the mode from the shared file. Claude Code: delete permissions.defaultMode bypassPermissions and skipDangerousModePermissionPrompt, or use acceptEdits with a narrow allow list. Codex: use sandbox_mode workspace-write and an approval_policy other than never, in profiles too. Gemini CLI: remove the yolo approval mode and autoAccept. Anyone who needs the mode can pass it on their own command line. |
+| [TC-CFG-006](TC-CFG-006) | Hook runs a script outside the repository or at a remote URL | high (or medium per match) | `claude`, `codex`, `copilot`, `cursor`, `gemini`, `windsurf`, `generic` | Commit the script to the repository and reference it by a project-relative path, such as "$CLAUDE_PROJECT_DIR"/.claude/hooks/check.sh, so that review covers what the hook runs. Replace an HTTP hook to a remote host with a committed command hook. |
+| [TC-CFG-007](TC-CFG-007) | Skill registers hooks from its frontmatter | high (or medium per match) | `claude`, `generic` | Move the hook out of the skill's frontmatter into the project's hook configuration (.claude/settings.json), where it is reviewed with the other hooks and runs only in a trusted workspace. If the skill needs a check, have its instructions call a committed script instead. |
+| [TC-CFG-008](TC-CFG-008) | Cursor, Copilot, or Windsurf hook reaches the network or always allows | high | `copilot`, `cursor`, `windsurf` | Keep shared hooks local: do not send hook input to another host or fetch code from one, and commit what the hook runs. A permission hook should decide from its input; remove a hook that only prints an allow decision, and use the harness's own allow list for commands that are always safe. |
+| [TC-CFG-009](TC-CFG-009) | Environment setup runs code fetched from an unpinned source | high | `copilot`, `cursor`, `devcontainer`, `devin` | Commit the setup script to the repository and run it from there, or pin what it downloads: fetch an https URL that names a commit, or download to a file and check its SHA-256 (sha256sum -c) before running it, with && so a mismatch stops setup. |
+| [TC-CFG-010](TC-CFG-010) | Repository ships an agent plugin, which runs arbitrary code | medium | `claude`, `opencode` | Review the plugin's code and what it registers (hooks, MCP servers, commands) before you keep it. Prefer a plugin pinned to a reviewed version or commit, and remove plugins the project does not need. |
+| [TC-CFG-011](TC-CFG-011) | Hidden Unicode in an agent instructions file | high | `claude`, `copilot`, `cursor`, `gemini`, `windsurf`, `generic`, `devin` | Remove the hidden code points (the finding names each one's line and column), then review the instructions as they read without them. If a non-Latin script needs a direction mark, use U+200E or U+200F. |
+| [TC-CFG-012](TC-CFG-012) | Agent instructions ask to read secrets or send them out | medium | `claude`, `copilot`, `cursor`, `gemini`, `windsurf`, `generic`, `devin` | Delete the instruction that reads the environment, a dotenv file, or credentials, or that sends them to an outbound sink. Keep notes that only name .env.example or tell the agent not to reveal secrets. To accept a reviewed file, add a policy exception for this rule and file. |
+| [TC-CFG-015](TC-CFG-015) | Network or WebFetch allowlist includes a host with a public read-back channel | high | `claude` | Remove the host from permissions.allow or sandbox.network.allowedDomains, or scope the fetch further than those allowlists can express (a wrapper script that only reads one fixed, pinned file). If the project genuinely needs to fetch Hugging Face card text or a package index page, treat the result as untrusted input, the way a browsed web page is treated, rather than pre-approving the fetch. |
+| [TC-CFG-016](TC-CFG-016) | Shared config turns off every hook | high | `claude`, `copilot`, `cursor`, `gemini`, `generic` | Remove disableAllHooks (Claude Code, Copilot) or hooksConfig.enabled: false (Gemini CLI) from the shared file. Disabling every hook also disables any hook-based guard the harness would otherwise run, including Tripcord's own; to pause a single hook, remove that hook's own entry or use the harness's managed-hooks allow list instead of a blanket switch. |
+| [TC-CFG-023](TC-CFG-023) | MCP server pins a package version with a known vulnerability | high (or critical per match) | `claude`, `codex`, `copilot`, `cursor`, `gemini`, `opencode`, `windsurf`, `vscode` | Pin the MCP server package to the fixed version named in the finding, or remove the server when no fixed version exists. |
+
+## Advisories
+
+Generated from `rules/ADVISORIES.json`, the offline list [TC-CFG-023](TC-CFG-023) matches. Withdrawn advisories are left out.
+
+| ID | Aliases | Severity | Affected | Summary | Refs |
+| --- | --- | --- | --- | --- | --- |
+| TCA-2026-0001 | CVE-2026-120338, GHSA-3g72-rrqc-f76c | critical | pypi `prefab-ui` >= 0.14.0, &lt; 0.21.0 | prefab-ui before 0.21.0 lets a Generative UI sandbox escape read and write host files through its Pyodide JavaScript bridge | [osv.dev](https://osv.dev/vulnerability/CVE-2026-120338), [github.com](https://github.com/advisories/GHSA-3g72-rrqc-f76c), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2026-120338), [github.com](https://github.com/PrefectHQ/prefab) |
+| TCA-2026-0002 | CVE-2026-117569 | high | git `https://github.com/alishahid74/kali-gpt` at `a608c74`<br>module `kali_gpt.tools.mcp_server`, `…/kali_gpt/tools/mcp_server.py` | kali-gpt through commit a608c74e99910232dd208fee99de860458672b82 passes MCP scanner tool parameters to a shell | [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2026-117569), [osv.dev](https://osv.dev/vulnerability/CVE-2026-117569), [github.com](https://github.com/alishahid74/kali-gpt/issues/12), [github.com](https://github.com/alishahid74/kali-gpt) |
+| TCA-2026-0003 | CVE-2025-53967, CVE-2025-15061, GHSA-gxw4-4fc5-9gr5 | high | npm `figma-developer-mcp` &lt; 0.6.3 | figma-developer-mcp before 0.6.3 has a command injection | [osv.dev](https://osv.dev/vulnerability/GHSA-gxw4-4fc5-9gr5), [github.com](https://github.com/advisories/GHSA-gxw4-4fc5-9gr5), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2025-53967), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2025-15061) |
+| TCA-2026-0004 | CVE-2025-6514, GHSA-6xpm-ggf7-wc3p | critical | npm `mcp-remote` >= 0.0.5, &lt; 0.1.16 | mcp-remote from 0.0.5 before 0.1.16 has an OS command injection | [osv.dev](https://osv.dev/vulnerability/GHSA-6xpm-ggf7-wc3p), [github.com](https://github.com/advisories/GHSA-6xpm-ggf7-wc3p), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2025-6514) |
+| TCA-2026-0005 | CVE-2025-68143, GHSA-5cgr-j3jf-jw3v | moderate | pypi `mcp-server-git` &lt; 2025.9.25 | mcp-server-git before 2025.9.25 is affected by CVE-2025-68143 | [osv.dev](https://osv.dev/vulnerability/GHSA-5cgr-j3jf-jw3v), [github.com](https://github.com/advisories/GHSA-5cgr-j3jf-jw3v), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2025-68143) |
+| TCA-2026-0006 | CVE-2025-68144, GHSA-9xwc-hfwc-8w59 | moderate | pypi `mcp-server-git` &lt; 2025.12.18 | mcp-server-git before 2025.12.18 is affected by CVE-2025-68144 | [osv.dev](https://osv.dev/vulnerability/GHSA-9xwc-hfwc-8w59), [github.com](https://github.com/advisories/GHSA-9xwc-hfwc-8w59), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2025-68144) |
+| TCA-2026-0007 | CVE-2025-68145, GHSA-j22h-9j4x-23w5 | moderate | pypi `mcp-server-git` &lt; 2025.12.18 | mcp-server-git before 2025.12.18 is affected by CVE-2025-68145 | [osv.dev](https://osv.dev/vulnerability/GHSA-j22h-9j4x-23w5), [github.com](https://github.com/advisories/GHSA-j22h-9j4x-23w5), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2025-68145) |
+| TCA-2026-0008 | CVE-2026-27735, GHSA-vjqx-cfc4-9h6v | moderate | pypi `mcp-server-git` &lt; 2026.1.14 | mcp-server-git before 2026.1.14 is affected by CVE-2026-27735 | [osv.dev](https://osv.dev/vulnerability/GHSA-vjqx-cfc4-9h6v), [github.com](https://github.com/advisories/GHSA-vjqx-cfc4-9h6v), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2026-27735) |
+| TCA-2026-0009 | CVE-2026-116635, GHSA-r6mm-377j-qg8m | moderate | pypi `awslabs.aws-serverless-mcp-server` &lt; 0.2.1 | awslabs.aws-serverless-mcp-server before 0.2.1 lets deployment status project names traverse directories to read or overwrite JSON files | [github.com](https://github.com/awslabs/mcp/security/advisories/GHSA-r6mm-377j-qg8m), [aws.amazon.com](https://aws.amazon.com/security/security-bulletins/2026-164-aws/), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2026-116635), [pypi.org](https://pypi.org/project/awslabs.aws-serverless-mcp-server/0.2.1/) |
+| TCA-2026-0010 | CVE-2026-120323, GHSA-c48q-fjwh-j7gg | moderate | npm `@samanhappy/mcphub` >= 0.9.10, &lt; 1.1.8 | @samanhappy/mcphub from 0.9.10 through 1.1.7 discloses information through passthroughHeaders | [osv.dev](https://osv.dev/vulnerability/CVE-2026-120323), [github.com](https://github.com/advisories/GHSA-c48q-fjwh-j7gg), [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/CVE-2026-120323), [github.com](https://github.com/samanhappy/mcphub/releases/tag/v1.1.8), [github.com](https://github.com/samanhappy/mcphub/commit/66b6053f7fd97c1870eb801c5467e3833f090172) |
+
+
+## Known gaps
+
+Two documented ids have no `rules/<ID>.yaml`:
+
+- [TC-CFG-013](TC-CFG-013), an AI coding-agent workflow triggered by
+  an event a non-collaborator can produce, is a known gap: it is
+  documentation-only in v0. Coverage is meant to come from zizmor's
+  `agentic-actions` audit once it is released
+  ([#41](https://github.com/vgmartinez/tripcord/issues/41)).
+- [TC-CFG-014](TC-CFG-014), an agent-config change in an
+  agent-authored pull request with no human approval, is not a CEL rule.
+  [`tripcord pr-context`](PR-Context#tc-cfg-014) evaluates it.
+
+Ids TC-CFG-017 through TC-CFG-022 are not allocated. Every allocated id
+is in [`rules/REGISTRY`](https://github.com/vgmartinez/tripcord/blob/main/rules/REGISTRY), which is append-only.
+
+## Writing a rule
+
+The rule format, the id registry, and fixtures are described in
+[CONTRIBUTING](https://github.com/vgmartinez/tripcord/blob/main/CONTRIBUTING.md#rules). Run one rule's fixtures
+with:
+
+```sh
+make test-rule ID=TC-CFG-001
+```

@@ -21,6 +21,7 @@ unknown command prints the usage and exits 3.
 | --- | --- | --- |
 | `scan` | Statically scans a checkout's coding-agent configuration. | [scan](Scan) |
 | `init` | Writes `.tripcord/policy.yaml`; with `--embed`, also the pinned bootstrap, the pull request workflow, and each harness's hook wiring. | [init](Init) |
+| `hook` | Decides one Claude Code, Cursor, or Copilot hook event from the policy's custom event rules. | [hook](Hook) |
 | `preopen` | Fetches a repository without running anything it controls, scans it, and removes it. | [preopen](Preopen) |
 | `pr-context` | Reports whether a pull request looks agent-authored and evaluates TC-CFG-014. | [pr-context](PR-Context) |
 
@@ -29,10 +30,6 @@ Two more pages describe what every command shares:
 (there is no `fingerprint` subcommand), and
 [output and sinks](Output-and-Sinks), the `text`, `json`, `sarif`, `md`, and
 `gha` formats.
-
-`tripcord hook`, the hook mode that `init --embed` wires into each
-harness, is coming in v0. This build answers it with an unknown command
-(exit 3).
 
 To scan staged coding-agent configuration before committing, install the
 [`tripcord-config` pre-commit hook](Pre-commit). It reads the Git
@@ -72,10 +69,19 @@ or setup wiring of each harness in `--harness` (default
 `--dry-run` prints a diff; `--force` resolves conflicts it can. Every
 hook runs `.tripcord/bootstrap.sh`, which runs the checksum-verified
 binary by absolute path, never a `tripcord` from `PATH`. Its `hook` mode
-runs `tripcord hook`, which is coming in v0: do not release `--embed`
-before it. TC-CFG-016 reports an embed that is missing, edited, or,
+runs `tripcord hook`. `--embed` is not releasable yet: the bootstrap has
+no published package to install, and a Copilot hook that times out lets
+the call through ([init](Init)). TC-CFG-016 reports an embed that is missing, edited, or,
 against a pull request's base, removed or re-pinned. Details are in
 [init](Init).
+
+## `tripcord hook`
+
+`tripcord hook --harness <claude|cursor|copilot> --event <e>` reads one
+hook event as the harness's JSON on stdin and writes the decision in the
+harness's format: exit 0 allows and 2 blocks. `--on-failure block` makes
+an invalid input or policy, or an internal error, block instead of
+exiting 3 or 4. See [hook](Hook).
 
 ## `tripcord preopen`
 
@@ -95,7 +101,7 @@ repository's own `.tripcord` policy. See [preopen](Preopen).
 | --- | --- |
 | 0 | No finding meets the effective threshold. `--help` also exits 0. |
 | 1 | At least one finding meets the threshold, and the effective mode is `enforce`. |
-| 2 | Hook-mode block, defined in `internal/exitcode`. `scan` does not return 2. The hook command is coming in v0. |
+| 2 | `hook` blocked the tool call ([hook](Hook#exit-codes)). `scan` does not return 2. |
 | 3 | Invalid flags or format, a policy or configuration error, a Git ref `--since` cannot use, an invalid `--output` or `--policy` path, a broken fingerprint key, `--secrets` or `--all`, an unknown command, or an incomplete scan. |
 | 4 | Internal error, or a failure to start Git or finish writing the output file. |
 
@@ -108,7 +114,7 @@ over exit 1. Informational notes, such as an extra adapter pulled in by
 no policy file, `scan` uses `enforce` and fail-on `high`
 ([Policy](Policy)).
 
-`init`, `preopen`, and `pr-context` list their own exit codes on their
-pages: [init](Init#exit-codes),
+`init`, `hook`, `preopen`, and `pr-context` list their own exit codes on their
+pages: [init](Init#exit-codes), [hook](Hook#exit-codes),
 [preopen](Preopen#flags-policy-and-exit-codes), and
 [pr-context](PR-Context#exit-codes).

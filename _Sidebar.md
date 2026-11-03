@@ -13,6 +13,7 @@
 
 - [Scan](Scan)
 - [Init](Init)
+- [Hook](Hook)
 - [Preopen](Preopen)
 - [PR Context](PR-Context)
 - [Fingerprints](Fingerprints)

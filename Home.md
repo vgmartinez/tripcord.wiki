@@ -77,7 +77,8 @@ output. [Commands](Commands) lists every command, flag, and exit code.
   [Commands](Commands), [FAQ and troubleshooting](FAQ).
 - Commands: [`scan`](Scan), [`init` and `init --embed`](Init),
   [`preopen`](Preopen), [`pr-context`](PR-Context),
-  [fingerprints](Fingerprints), [output and sinks](Output-and-Sinks).
+  [fingerprints](Fingerprints), [output and sinks](Output-and-Sinks),
+  [privacy and redaction](Privacy-and-Redaction).
 - CI and hooks: [GitHub Action](GitHub-Action),
   [pre-commit](Pre-commit).
 - Configuration: [Policy](Policy),

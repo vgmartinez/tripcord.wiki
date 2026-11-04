@@ -18,6 +18,7 @@
 - [PR Context](PR-Context)
 - [Fingerprints](Fingerprints)
 - [Output and Sinks](Output-and-Sinks)
+- [Privacy and Redaction](Privacy-and-Redaction)
 
 **CI and hooks**
 

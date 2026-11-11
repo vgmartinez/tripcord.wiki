@@ -26,8 +26,10 @@ and before a commit ([pre-commit](Pre-commit)).
 
 ## Install
 
-There is no published release, and no npm or PyPI package. Install from
-source with Go 1.27.3 or newer:
+Download a release archive from
+[Releases](https://github.com/vgmartinez/tripcord/releases) and verify
+it ([Installation](Installation)), or install from source with
+Go 1.27.3 or newer. There is no npm or PyPI package.
 
 ```sh
 go install github.com/vgmartinez/tripcord/cmd/tripcord@main
@@ -41,8 +43,9 @@ cd tripcord
 CGO_ENABLED=0 go build -trimpath -o tripcord ./cmd/tripcord
 ```
 
-In GitHub Actions, call the reusable workflow pinned by commit
-([GitHub Action](GitHub-Action)). It builds tripcord from source too.
+In GitHub Actions, use `vgmartinez/tripcord@v0.1.0`, or call the
+reusable workflow pinned by commit ([GitHub Action](GitHub-Action)).
+Both build tripcord from source.
 
 ## 60-second quickstart
 
@@ -61,8 +64,9 @@ In GitHub Actions, call the reusable workflow pinned by commit
 
    `init --embed` also wires each harness's hooks to a pinned,
    checksum-verified bootstrap that runs [`tripcord hook`](Hook).
-   `--embed` is not releasable yet, so read [Init](Init) before you
-   embed.
+   `--embed` is part of v0.1.0. Its limits: bash only, the cache is
+   filled locally, and Windows is scan only (no Windows bootstrap
+   platforms). Read [Init](Init) before you embed.
 
 3. Run it on every pull request with the
    [GitHub Action](GitHub-Action), or before every commit with the
@@ -80,7 +84,7 @@ output. [Commands](Commands) lists every command, flag, and exit code.
   [fingerprints](Fingerprints), [output and sinks](Output-and-Sinks),
   [privacy and redaction](Privacy-and-Redaction).
 - CI and hooks: [GitHub Action](GitHub-Action),
-  [pre-commit](Pre-commit).
+  [badge](Badge), [pre-commit](Pre-commit).
 - Configuration: [Policy](Policy),
   [Harness adapters](Harness-Adapters),
   [Rules catalog](Rules-Catalog).

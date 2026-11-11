@@ -6,6 +6,7 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Installation](Installation)
 - [Commands](Commands)
 - [FAQ](FAQ)
 
@@ -23,6 +24,7 @@
 **CI and hooks**
 
 - [GitHub Action](GitHub-Action)
+- [Badge](Badge)
 - [pre-commit](Pre-commit)
 
 **Configuration**

@@ -89,6 +89,7 @@ output. [Commands](Commands) lists every command, flag, and exit code.
 - Commands: [`scan`](Scan), [`init` and `init --embed`](Init),
   [`preopen`](Preopen), [`pr-context`](PR-Context),
   [fingerprints](Fingerprints), [output and sinks](Output-and-Sinks),
+  [auto-run hook inventory](Auto-Run-Hook-Inventory),
   [privacy and redaction](Privacy-and-Redaction).
 - CI and hooks: [GitHub Action](GitHub-Action),
   [badge](Badge), [pre-commit](Pre-commit).
